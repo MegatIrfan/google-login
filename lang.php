@@ -9,48 +9,54 @@
 declare(strict_types=1);
 
 /**
- * Dapatkan bahasa aktif ('ms' atau 'en') dan simpan jika ditukar melalui ?lang=.
+ * Dapatkan bahasa aktif ('ms' atau 'en') dan simpan dalam cookie (stateless untuk Vercel & XAMPP).
  */
 function getCurrentLang(): string
 {
-    startSecureSession();
+    static $cachedLang = null;
+    if ($cachedLang !== null) {
+        return $cachedLang;
+    }
 
     $supported = ['ms', 'en'];
 
     if (isset($_GET['lang']) && in_array($_GET['lang'], $supported, true)) {
         $lang = (string) $_GET['lang'];
-        $_SESSION['lang'] = $lang;
+        $cachedLang = $lang;
         if (!headers_sent()) {
             setcookie('app_lang', $lang, [
                 'expires'  => time() + (86400 * 30),
                 'path'     => '/',
+                'secure'   => isHttpsRequest(),
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);
         }
+        $_COOKIE['app_lang'] = $lang;
         return $lang;
     }
 
-    if (isset($_SESSION['lang']) && in_array($_SESSION['lang'], $supported, true)) {
-        return (string) $_SESSION['lang'];
-    }
-
     if (isset($_COOKIE['app_lang']) && in_array($_COOKIE['app_lang'], $supported, true)) {
-        $_SESSION['lang'] = (string) $_COOKIE['app_lang'];
-        return (string) $_COOKIE['app_lang'];
+        $cachedLang = (string) $_COOKIE['app_lang'];
+        return $cachedLang;
     }
 
-    return 'ms';
+    $cachedLang = 'ms';
+    return $cachedLang;
 }
 
 /**
- * Bina URL untuk menukar bahasa sambil mengekalkan parameter sedia ada.
+ * Bina URL untuk menukar bahasa sambil mengekalkan laluan & parameter sedia ada.
  */
 function langSwitchUrl(string $targetLang): string
 {
     $params = $_GET;
     $params['lang'] = $targetLang;
-    $script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+
+    $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    $script  = is_string($reqPath) && $reqPath !== '' && $reqPath !== '/'
+        ? basename($reqPath)
+        : 'index.php';
 
     return $script . '?' . http_build_query($params);
 }

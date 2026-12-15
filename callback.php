@@ -2,17 +2,15 @@
 /**
  * Langkah 2 & 3: OAuth 2.0 Callback Handler
  *
- * 1. Sahkan parameter `state` untuk mencegah serangan CSRF.
+ * 1. Sahkan parameter `state` (signed cookie) untuk mencegah serangan CSRF.
  * 2. Tukar authorization `code` kepada `access_token` melalui Google Token API.
  * 3. Ambil profil pengguna (nama, gambar, emel, dsb.) daripada Google UserInfo API.
- * 4. Simpan profil dalam session dan redirect ke profile.php.
+ * 4. Simpan profil dalam signed HTTP-only cookie dan redirect ke profile.php.
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
-
-startSecureSession();
 
 // 1. Semak jika pengguna membatalkan log masuk di skrin Google
 if (isset($_GET['error'])) {
@@ -30,11 +28,10 @@ if ($code === '' || $state === '') {
     exit;
 }
 
-// 3. Sahkan CSRF `state` token
-$expectedState = $_SESSION['oauth_state'] ?? '';
-unset($_SESSION['oauth_state']);
+// 3. Sahkan CSRF `state` token daripada signed cookie
+$expectedState = consumeOAuthState();
 
-if ($expectedState === '' || !hash_equals($expectedState, $state)) {
+if ($expectedState === null || !hash_equals($expectedState, $state)) {
     header('Location: index.php?error=invalid_state');
     exit;
 }
@@ -105,10 +102,8 @@ if ($profileHttpCode !== 200 || !is_array($userInfo) || empty($userInfo['sub']))
     exit;
 }
 
-// 6. Simpan profil pengguna dalam session dengan selamat
-session_regenerate_id(true);
-
-$_SESSION['user'] = [
+// 6. Simpan profil pengguna dalam signed HTTP-only cookie (stateless, serasi Vercel & XAMPP)
+setAuthenticatedUser([
     'sub'            => (string) ($userInfo['sub'] ?? ''),
     'name'           => (string) ($userInfo['name'] ?? 'Google User'),
     'given_name'     => (string) ($userInfo['given_name'] ?? ''),
@@ -122,7 +117,7 @@ $_SESSION['user'] = [
     'scope'          => (string) ($tokenData['scope'] ?? 'openid email profile'),
     'logged_in_at'   => date('Y-m-d H:i:s'),
     'raw_payload'    => $userInfo,
-];
+]);
 
 header('Location: profile.php');
 exit;

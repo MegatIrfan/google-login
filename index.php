@@ -8,11 +8,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-startSecureSession();
-$lang = getCurrentLang();
+$lang        = getCurrentLang();
+$currentUser = getAuthenticatedUser();
 
 // Jika pengguna sudah log masuk, terus ke halaman profil (kecuali jika buka ?view=setup)
-if (isset($_SESSION['user']) && ($_GET['view'] ?? '') !== 'setup') {
+if ($currentUser !== null && ($_GET['view'] ?? '') !== 'setup') {
     header('Location: profile.php');
     exit;
 }
@@ -58,8 +58,8 @@ $errorMessages = [
 ];
 
 $activeError = $errorMessages[$error] ?? null;
-$originUrl   = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http')
-    . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+$originUrl   = (isHttpsRequest() ? 'https' : 'http')
+    . '://' . ($_SERVER['HTTP_HOST'] ?? envValue('VERCEL_URL', 'localhost'));
 ?>
 <!DOCTYPE html>
 <html lang="<?= e($lang) ?>">
@@ -112,7 +112,7 @@ $originUrl   = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https
           </span>
         <?php endif; ?>
 
-        <?php if (isset($_SESSION['user'])): ?>
+        <?php if ($currentUser !== null): ?>
           <a href="profile.php" class="btn btn-outline btn-sm"><?= e(t('nav_my_profile', $lang)) ?></a>
         <?php endif; ?>
 

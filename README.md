@@ -31,7 +31,22 @@ Projek contoh lengkap untuk menunjukkan cara melaksanakan **Login with Google (O
    ```
 6. Muat semula `http://localhost/google-login/` dan klik **Continue with Google**.
 
+## Cara Deploy ke Vercel (`vercel-php`)
+Projek ini sudah dikonfigurasi untuk berjalan secara *stateless* di Vercel menggunakan **signed HTTP-only cookie (HMAC-SHA256)** dan runtime `vercel-php`.
+
+1. Pergi ke [Vercel Dashboard](https://vercel.com/new) dan import repositori GitHub ini (`MegatIrfan/google-login`).
+2. Di bahagian **Environment Variables**, tambah:
+   - `GOOGLE_CLIENT_ID` — Client ID dari Google Cloud Console
+   - `GOOGLE_CLIENT_SECRET` — Client Secret dari Google Cloud Console
+   - `APP_SECRET` — Rentetan rawak panjang untuk tandatangan cookie sesi
+   - *(Pilihan)* `GOOGLE_REDIRECT_URI` — jika dibiarkan kosong, sistem akan auto-detect `https://<domain-anda>.vercel.app/callback.php`
+3. Klik **Deploy**.
+4. Selepas dapat URL Vercel anda, tambah kedua-dua URL ini di **Google Cloud Console → Credentials → OAuth 2.0 Client ID**:
+   - **Authorized JavaScript origins**: `https://<domain-anda>.vercel.app`
+   - **Authorized redirect URIs**: `https://<domain-anda>.vercel.app/callback.php`
+
 ## Struktur Fail
+- `api/index.php` & `vercel.json` — Front controller & konfigurasi runtime `vercel-php` untuk Vercel.
 - `index.php` — Halaman log masuk + panduan setup & rajah aliran OAuth 2.0.
 - `auth.php` — Menjana CSRF `state` dan redirect pengguna ke Google.
 - `callback.php` — Mengesahkan `state`, menukar `code` kepada `access_token`, dan mengambil profil pengguna.

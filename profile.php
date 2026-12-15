@@ -9,15 +9,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-startSecureSession();
 $lang = getCurrentLang();
+$user = getAuthenticatedUser();
 
-if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+if ($user === null) {
     header('Location: index.php');
     exit;
 }
-
-$user = $_SESSION['user'];
 
 $name          = (string) ($user['name'] ?? 'Google User');
 $givenName     = (string) ($user['given_name'] ?? '-');

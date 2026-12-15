@@ -10,9 +10,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-startSecureSession();
-session_regenerate_id(true);
-
 // Avatar SVG ringkas dalam data URI supaya berfungsi offline tanpa bergantung kepada URL luar
 $demoAvatarSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">'
     . '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
@@ -35,7 +32,7 @@ $rawDemoPayload = [
     'locale'         => 'ms',
 ];
 
-$_SESSION['user'] = [
+setAuthenticatedUser([
     'sub'            => $rawDemoPayload['sub'],
     'name'           => $rawDemoPayload['name'],
     'given_name'     => $rawDemoPayload['given_name'],
@@ -49,7 +46,7 @@ $_SESSION['user'] = [
     'scope'          => 'openid email profile',
     'logged_in_at'   => date('Y-m-d H:i:s'),
     'raw_payload'    => $rawDemoPayload,
-];
+]);
 
 header('Location: profile.php');
 exit;

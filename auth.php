@@ -2,14 +2,13 @@
 /**
  * Langkah 1: Mula Aliran Google OAuth 2.0
  *
- * Menjana token CSRF `state` dan redirect pengguna ke skrin log masuk Google.
+ * Menjana token CSRF `state`, menyimpannya dalam signed cookie (serasi Vercel & XAMPP),
+ * dan redirect pengguna ke skrin log masuk Google.
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
-
-startSecureSession();
 
 if (!isGoogleConfigured()) {
     header('Location: index.php?error=not_configured');
@@ -18,7 +17,7 @@ if (!isGoogleConfigured()) {
 
 // Jana token rawak untuk perlindungan CSRF (disahkan semula dalam callback.php)
 $state = bin2hex(random_bytes(16));
-$_SESSION['oauth_state'] = $state;
+setOAuthState($state);
 
 $params = [
     'client_id'     => GOOGLE_CLIENT_ID,
